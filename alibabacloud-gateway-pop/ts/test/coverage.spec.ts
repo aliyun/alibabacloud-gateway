@@ -378,3 +378,30 @@ describe('signing after endpoint selection', () => {
     }
   });
 });
+
+describe('request endpoint suffix helpers', () => {
+  it('reads request attribute suffix for credential scope and does not backfill configuration', async () => {
+    const client = new Client();
+    const configured = context(request(accessKey()), configuration('ecs.cn-hangzhou.aliyuncs.com'));
+    const plain = new $SPI.AttributeMap({});
+    await client.modifyConfiguration(configured, plain);
+    assert.ok(plain.key === undefined || plain.key['endpointSuffix'] === undefined);
+
+    const scoped = context(request(accessKey()), configuration('ecs.ap-jakarta-idpt-2.idptcloud02api.alibaba'));
+    scoped.configuration.regionId = '';
+    await client.modifyRequest(scoped, new $SPI.AttributeMap({ key: { endpointSuffix: 'idptcloud02api.alibaba' } }));
+    assert.ok(scoped.request.headers['Authorization'].indexOf('/ap-jakarta-idpt-2/ecs/aliyun_v4_request,') >= 0);
+
+    const fallback = context(request(accessKey()), configuration('ecs.cn-hangzhou.aliyuncs.com'));
+    fallback.configuration.regionId = '';
+    await client.modifyRequest(fallback, new $SPI.AttributeMap({}));
+    assert.ok(fallback.request.headers['Authorization'].indexOf('/cn-hangzhou/ecs/aliyun_v4_request,') >= 0);
+  });
+
+  it('falls back to the default suffix when no request or instance suffix exists', () => {
+    const client = new Client();
+    client._endpointSuffix = '';
+    assert.strictEqual(client.requestEndpointSuffix({}), 'aliyuncs.com');
+    assert.strictEqual(client.requestEndpointSuffix({ endpointSuffix: 'idptcloud02api.alibaba' }), 'idptcloud02api.alibaba');
+  });
+});

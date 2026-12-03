@@ -100,6 +100,20 @@ namespace AlibabaCloud.GatewayPop
             return "aliyuncs.com";
         }
 
+        internal string RequestEndpointSuffix(Dictionary<string, string> attributes)
+        {
+            if (!Runtime.IsUnset(attributes))
+            {
+                string suffix = CheckedEndpointSuffix(attributes.Get("endpointSuffix"));
+                if (!Runtime.Empty(suffix))
+                {
+                    return suffix;
+                }
+            }
+            string fallback = CheckedEndpointSuffix(this._endpointSuffix);
+            return Runtime.Empty(fallback) ? "aliyuncs.com" : fallback;
+        }
+
         internal string WithEndpointSuffix(string endpoint, string endpointSuffix = null)
         {
             string suffix = endpointSuffix == null ? this._endpointSuffix : endpointSuffix;
@@ -228,7 +242,7 @@ namespace AlibabaCloud.GatewayPop
                     }
                     string dateNew = Runtime.SubString(date, 0, 10);
                     dateNew = Runtime.Replace(dateNew, "-", "", null);
-                    string region = GetRegionWithSuffix(request.ProductId, config.Endpoint, config.RegionId, this._endpointSuffix);
+                    string region = GetRegionWithSuffix(request.ProductId, config.Endpoint, config.RegionId, RequestEndpointSuffix(attributeMap.Key));
                     byte[] signingkey = SigningKey(signatureAlgorithm, accessKeySecret, request.ProductId, region, dateNew, names);
                     request.Headers["Authorization"] = Authorization(request.Pathname, request.Method, request.Query, request.Headers, signatureAlgorithm, hashedRequestPayload, accessKeyId, signingkey, request.ProductId, region, dateNew, names);
                 }
@@ -343,7 +357,7 @@ namespace AlibabaCloud.GatewayPop
                     }
                     string dateNew = Runtime.SubString(date, 0, 10);
                     dateNew = Runtime.Replace(dateNew, "-", "", null);
-                    string region = GetRegionWithSuffix(request.ProductId, config.Endpoint, config.RegionId, this._endpointSuffix);
+                    string region = GetRegionWithSuffix(request.ProductId, config.Endpoint, config.RegionId, RequestEndpointSuffix(attributeMap.Key));
                     byte[] signingkey = SigningKey(signatureAlgorithm, accessKeySecret, request.ProductId, region, dateNew, names);
                     request.Headers["Authorization"] = Authorization(request.Pathname, request.Method, request.Query, request.Headers, signatureAlgorithm, hashedRequestPayload, accessKeyId, signingkey, request.ProductId, region, dateNew, names);
                 }

@@ -45,6 +45,14 @@ class Client(SPIClient):
             return env_suffix
         return 'aliyuncs.com'
 
+    def _request_endpoint_suffix(self, attributes):
+        if not UtilClient.is_unset(attributes):
+            suffix = self._checked_endpoint_suffix(attributes.get('endpointSuffix'))
+            if not UtilClient.empty(suffix):
+                return suffix
+        fallback = self._checked_endpoint_suffix(self._endpoint_suffix)
+        return fallback if fallback else 'aliyuncs.com'
+
     def _checked_endpoint_suffix(self, suffix):
         if suffix is None:
             return ''
@@ -121,7 +129,7 @@ class Client(SPIClient):
                     request.headers['x-acs-security-token'] = security_token
                 date_new = StringClient.sub_string(date, 0, 10)
                 date_new = StringClient.replace(date_new, '-', '', None)
-                region = self._get_region_with_suffix(request.product_id, config.endpoint, self._endpoint_suffix)
+                region = self._get_region_with_suffix(request.product_id, config.endpoint, config.region_id, self._request_endpoint_suffix(getattr(attribute_map, 'key', None)))
                 signingkey = self.get_signingkey(signature_algorithm, access_key_secret, request.product_id, region, date_new)
                 request.headers['Authorization'] = self.get_authorization(request.pathname, request.method, request.query, request.headers, signature_algorithm, hashed_request_payload, access_key_id, signingkey, request.product_id, region, date_new)
 
@@ -227,21 +235,32 @@ class Client(SPIClient):
             hmac = Signer.hmac_sm3sign_by_bytes('aliyun_v4_request', sc_4)
         return hmac
 
-    def get_region(self, product, endpoint):
-        return self._get_region_with_suffix(product, endpoint, self._endpoint_suffix)
+    def get_region(self, product, endpoint, region_id):
+        return self._get_region_with_suffix(product, endpoint, region_id, self._endpoint_suffix)
 
-    def _get_region_with_suffix(self, product, endpoint, endpoint_suffix):
+    def _host_without_domain(self, host, suffix):
+        seen = set()
+        for domain in (suffix, 'aliyuncs.com', 'aliyuncs.alibaba'):
+            if UtilClient.empty(domain) or domain in seen:
+                continue
+            seen.add(domain)
+            needle = '.' + domain
+            if host.endswith(needle):
+                return host[:-len(needle)]
+        return host
+
+    def _get_region_with_suffix(self, product, endpoint, region_id, endpoint_suffix):
+        if not UtilClient.empty(region_id):
+            return region_id
+        region = 'center'
         if UtilClient.empty(product) or UtilClient.empty(endpoint):
-            return 'center'
-        popcode = StringClient.to_lower(product)
-        region = StringClient.replace(endpoint, popcode, '', None)
-        suffix = endpoint_suffix or 'aliyuncs.com'
-        domain = 'aliyuncs.alibaba' if endpoint.endswith('.aliyuncs.alibaba') else (suffix if endpoint.endswith(suffix) else 'aliyuncs.com')
-        region = StringClient.replace(region, domain, '', None)
-        region = StringClient.replace(region, '.', '', None)
-        if not UtilClient.empty(region):
             return region
-        return 'center'
+        without_port = endpoint.split(':', 1)[0]
+        pre_region = self._host_without_domain(without_port, endpoint_suffix)
+        nodes = pre_region.split('.')
+        if len(nodes) == 2:
+            region = nodes[1]
+        return region
 
     def build_canonicalized_resource(self, query):
         encoded = {}

@@ -466,4 +466,112 @@ public class CoverageTest {
             Assert.assertTrue(ctx.request.headers.get("Authorization").contains("/cn-hangzhou/ecs/aliyun_v4_request"));
         }
     }
+
+    private static InterceptorContext signingContext(String endpoint, String regionId, com.aliyun.credentials.Client credential) {
+        InterceptorContext ctx = new InterceptorContext();
+        ctx.request = request(credential);
+        ctx.configuration = new InterceptorContext.InterceptorContextConfiguration();
+        ctx.configuration.endpoint = endpoint;
+        ctx.configuration.regionId = regionId;
+        return ctx;
+    }
+
+    private static AttributeMap suffixAttributes(String suffix) {
+        AttributeMap attributes = new AttributeMap();
+        attributes.key = new HashMap<String, String>();
+        attributes.key.put("endpointSuffix", suffix);
+        return attributes;
+    }
+
+    private static String signingScopeRegion(String authorization) {
+        // ACS4-HMAC-SHA256 Credential=ak/<date>/<region>/<product>/aliyun_v4_request,SignedHeaders=...
+        String credential = authorization.substring(authorization.indexOf("Credential=") + "Credential=".length());
+        credential = credential.substring(0, credential.indexOf(','));
+        String[] parts = credential.split("/");
+        return parts[2];
+    }
+
+    // Core defect: a custom EndpointSuffix must drive the signing region (and Authorization scope),
+    // not the gateway instance default.
+    @Test
+    public void signingRegionUsesRequestEndpointSuffix() throws Exception {
+        Client client = new Client();
+        String endpoint = "ecs-vpc.ap-jakarta-idpt-2.idptcloud02api.alibaba";
+        InterceptorContext ctx = signingContext(endpoint, "", accessKey());
+        AttributeMap attributes = suffixAttributes("idptcloud02api.alibaba");
+        client.modifyConfiguration(ctx, attributes);
+        Assert.assertEquals(endpoint, ctx.configuration.endpoint);
+        client.modifyRequest(ctx, attributes);
+        Assert.assertEquals("ap-jakarta-idpt-2", signingScopeRegion(ctx.request.headers.get("Authorization")));
+    }
+
+    // The gateway only consumes the upstream-provided suffix: configuring a request must
+    // not write endpointSuffix back into the shared AttributeMap.
+    @Test
+    public void configurationDoesNotBackfillAttributeMap() throws Exception {
+        Client client = new Client();
+        InterceptorContext ctx = signingContext("ecs.cn-hangzhou.aliyuncs.com", "", accessKey());
+        AttributeMap attributes = new AttributeMap();
+        client.modifyConfiguration(ctx, attributes);
+        Assert.assertTrue(attributes.key == null || !attributes.key.containsKey("endpointSuffix"));
+    }
+
+    // Non-empty configuration suffix wins over the environment suffix for signing.
+    @Test
+    public void attributeSuffixWinsOverEnvForSigning() throws Exception {
+        Client client = new Client() {
+            @Override String endpointSuffixFromEnv() {
+                return "env-should-not-win.example";
+            }
+        };
+        InterceptorContext ctx = signingContext("ecs-vpc.ap-jakarta-idpt-2.idptcloud02api.alibaba", "", accessKey());
+        client.modifyConfiguration(ctx, suffixAttributes("idptcloud02api.alibaba"));
+        client.modifyRequest(ctx, suffixAttributes("idptcloud02api.alibaba"));
+        Assert.assertEquals("ap-jakarta-idpt-2", signingScopeRegion(ctx.request.headers.get("Authorization")));
+    }
+
+    // Port handling: the signing region is parsed from the host without the port.
+    @Test
+    public void signingRegionHandlesPort() throws Exception {
+        Client client = new Client();
+        InterceptorContext ctx = signingContext("ecs-vpc.ap-jakarta-idpt-2.idptcloud02api.alibaba:8080", "", accessKey());
+        AttributeMap attributes = suffixAttributes("idptcloud02api.alibaba");
+        client.modifyConfiguration(ctx, attributes);
+        client.modifyRequest(ctx, attributes);
+        Assert.assertEquals("ap-jakarta-idpt-2", signingScopeRegion(ctx.request.headers.get("Authorization")));
+    }
+
+    // One gateway instance, alternating request suffixes: the signing region follows each
+    // request's own suffix without cross-contamination.
+    @Test
+    public void signingRegionNoCrossAcrossSequentialRequests() throws Exception {
+        Client client = new Client();
+        String[][] cases = new String[][]{
+            {"ecs-vpc.ap-jakarta-idpt-2.idptcloud02api.alibaba", "idptcloud02api.alibaba", "ap-jakarta-idpt-2"},
+            {"ecs.cn-hangzhou.aliyuncs.com", "aliyuncs.com", "cn-hangzhou"},
+            {"ecs.cn-shanghai.aliyuncs.alibaba", "aliyuncs.alibaba", "cn-shanghai"},
+            {"ecs-vpc.ap-southeast-5.idptcloud02api.alibaba", "idptcloud02api.alibaba", "ap-southeast-5"},
+        };
+        for (String[] c : cases) {
+            InterceptorContext ctx = signingContext(c[0], "", accessKey());
+            AttributeMap attributes = suffixAttributes(c[1]);
+            client.modifyConfiguration(ctx, attributes);
+            client.modifyRequest(ctx, attributes);
+            Assert.assertEquals("suffix=" + c[1] + " endpoint=" + c[0], c[2], signingScopeRegion(ctx.request.headers.get("Authorization")));
+        }
+    }
+
+    // Exercises the suffix-threading helpers directly (guards and fallbacks).
+    @Test
+    public void endpointSuffixThreadingHelpers() throws Exception {
+        Client client = new Client();
+        // requestEndpointSuffix: attribute value
+        Assert.assertEquals("idptcloud02api.alibaba", client.requestEndpointSuffix(suffixAttributes("idptcloud02api.alibaba").key));
+        // requestEndpointSuffix: instance default fallback when attributes carry nothing
+        Assert.assertEquals("aliyuncs.com", client.requestEndpointSuffix(null));
+        Assert.assertEquals("aliyuncs.com", client.requestEndpointSuffix(new HashMap<String, String>()));
+        // requestEndpointSuffix: empty instance suffix normalizes to default
+        client._endpointSuffix = "";
+        Assert.assertEquals("aliyuncs.com", client.requestEndpointSuffix(null));
+    }
 }

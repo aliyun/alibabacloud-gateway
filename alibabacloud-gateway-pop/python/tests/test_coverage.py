@@ -453,3 +453,38 @@ class TestCoverage(unittest.TestCase):
             'endpointSuffix': 'aliyuncs.com',
         })))
         self.assertEqual('ecs.cn-hangzhou.aliyuncs.com', built.endpoint)
+
+    def test_request_suffix_scope_and_no_configuration_backfill(self):
+        previous = os.environ.get('ALIBABA_CLOUD_ENDPOINT_SUFFIX')
+        os.environ.pop('ALIBABA_CLOUD_ENDPOINT_SUFFIX', None)
+        try:
+            client = Client()
+            plain = AttributeMap()
+            client.modify_configuration(
+                context(request(access_key()), config('ecs.cn-hangzhou.aliyuncs.com')),
+                plain,
+            )
+            self.assertTrue(plain.key is None or 'endpointSuffix' not in plain.key)
+
+            for asynchronous in (False, True):
+                req = request(access_key())
+                attrs = AttributeMap(key={'endpointSuffix': 'idptcloud02api.alibaba'})
+                ctx = context(req, config('ecs.ap-jakarta-idpt-2.idptcloud02api.alibaba'))
+                ctx.configuration.region_id = ''
+                if asynchronous:
+                    asyncio.run(client.modify_request_async(ctx, attrs))
+                else:
+                    client.modify_request(ctx, attrs)
+                self.assertIn('/ap-jakarta-idpt-2/ecs/aliyun_v4_request', req.headers['Authorization'])
+                self.assertEqual('idptcloud02api.alibaba', attrs.key['endpointSuffix'])
+
+            default_req = request(access_key())
+            default_ctx = context(default_req, config('ecs.cn-hangzhou.aliyuncs.com'))
+            default_ctx.configuration.region_id = ''
+            client.modify_request(default_ctx, AttributeMap())
+            self.assertIn('/cn-hangzhou/ecs/aliyun_v4_request', default_req.headers['Authorization'])
+        finally:
+            if previous is None:
+                os.environ.pop('ALIBABA_CLOUD_ENDPOINT_SUFFIX', None)
+            else:
+                os.environ['ALIBABA_CLOUD_ENDPOINT_SUFFIX'] = previous

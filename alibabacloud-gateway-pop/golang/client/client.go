@@ -166,8 +166,9 @@ func (client *Client) ModifyRequest(context *spi.InterceptorContext, attributeMa
 
 			dateNew := subString(date, dara.Int(0), dara.Int(10))
 			dateNew = replaceString(dateNew, dara.String("-"), dara.String(""), nil)
-			// Derive the signing region from the selected endpoint, without rereading the environment.
-			region := client.regionWithSuffix(request.ProductId, config.Endpoint, config.RegionId, client.EndpointSuffix)
+			// Derive the signing region from this request's resolved endpoint suffix (threaded
+			// through the attribute map during configuration), without rereading the environment.
+			region := client.regionWithSuffix(request.ProductId, config.Endpoint, config.RegionId, dara.String(endpointSuffixFromAttributes(requestAttributes, dara.StringValue(client.EndpointSuffix))))
 			signingkey := client.signingKey(signatureAlgorithm, accessKeySecret, request.ProductId, region, dateNew, names)
 			request.Headers["Authorization"], _err = client.authorization(request.Pathname, request.Method, request.Query, request.Headers, signatureAlgorithm, hashedRequestPayload, accessKeyId, signingkey, request.ProductId, region, dateNew, names)
 			if _err != nil {

@@ -136,7 +136,7 @@ class Client extends DarabonbaGatewaySpiClient
                 }
                 $dateNew = self::subString($date, 0, 10);
                 $dateNew = self::replace($dateNew, "-", "", null);
-                $region = $this->getRegionWithSuffix($request->productId, $config->endpoint, $config->regionId, $this->_endpointSuffix);
+                $region = $this->getRegionWithSuffix($request->productId, $config->endpoint, $config->regionId, $this->requestEndpointSuffix($attributeMap->key));
                 $signingkey = $this->signingKey($signatureAlgorithm, $accessKeySecret, $request->productId, $region, $dateNew, $names);
                 $request->headers["Authorization"] = $this->authorization($request->pathname, $request->method, $request->query, $request->headers, $signatureAlgorithm, $hashedRequestPayload, $accessKeyId, $signingkey, $request->productId, $region, $dateNew, $names);
             }
@@ -269,6 +269,18 @@ class Client extends DarabonbaGatewaySpiClient
             return $envSuffix;
         }
         return "aliyuncs.com";
+    }
+
+    private function requestEndpointSuffix($attributes)
+    {
+        if (null !== $attributes && is_array($attributes)) {
+            $suffix = $this->checkedEndpointSuffix(@$attributes["endpointSuffix"]);
+            if (!self::empty_($suffix)) {
+                return $suffix;
+            }
+        }
+        $fallback = $this->checkedEndpointSuffix($this->_endpointSuffix);
+        return self::empty_($fallback) ? "aliyuncs.com" : $fallback;
     }
 
     private function withEndpointSuffix($endpoint, $endpointSuffix = null)

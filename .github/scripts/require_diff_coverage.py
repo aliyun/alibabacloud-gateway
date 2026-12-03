@@ -73,6 +73,7 @@ def is_measured_source(path, report_format):
         "go": (".go",),
         "jacoco": (".java",),
         "cobertura": (".py", ".cs"),
+        "opencover": (".cs",),
         "clover": (".php",),
         "lcov": (".ts", ".js", ".mjs", ".cjs", ".swift"),
     }[report_format]
@@ -192,6 +193,39 @@ def parse_clover(root):
     return result
 
 
+def parse_opencover(root):
+    """Read OpenCover XML as produced by AltCover for the C# job.
+
+    OpenCover ties sequence points to files by a per-module numeric id, so the
+    file table is rebuilt for each Module. A sequence point marks every line of
+    its span; a partially visited branch (bev < bec) counts as missed, matching
+    the cobertura and clover parsers.
+    """
+    result = defaultdict(dict)
+    for module in root.findall(".//Module"):
+        files = {}
+        for node in module.findall("Files/File"):
+            uid = node.get("uid")
+            full = node.get("fullPath")
+            if uid and full:
+                files[uid] = full
+        for point in module.findall(".//SequencePoint"):
+            full = files.get(point.get("fileid"))
+            if not full:
+                continue
+            start = int(point.get("sl") or 0)
+            if start <= 0 or start >= 0xFEEFEE:
+                continue
+            end = int(point.get("el") or start)
+            status = "hit" if int(point.get("vc") or 0) > 0 else "miss"
+            branches = int(point.get("bec") or 0)
+            if branches and int(point.get("bev") or 0) < branches:
+                status = "miss"
+            for number in range(start, end + 1):
+                mark(result, full, number, status)
+    return result
+
+
 def source_prefix(root, report, changed):
     """Nearest directory of the report that contains a changed source file.
 
@@ -246,6 +280,7 @@ def load_report(path, report_format):
     return {
         "jacoco": parse_jacoco,
         "cobertura": parse_cobertura,
+        "opencover": parse_opencover,
         "clover": parse_clover,
     }[report_format](root)
 
@@ -254,7 +289,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", required=True)
     parser.add_argument("--report", required=True)
-    parser.add_argument("--format", required=True, choices=["go", "cobertura", "jacoco", "clover", "lcov"])
+    parser.add_argument("--format", required=True, choices=["go", "cobertura", "jacoco", "opencover", "clover", "lcov"])
     parser.add_argument("--minimum", type=float, default=90.0)
     args = parser.parse_args()
 
