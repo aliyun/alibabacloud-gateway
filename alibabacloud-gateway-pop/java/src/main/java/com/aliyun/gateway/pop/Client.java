@@ -119,7 +119,7 @@ public class Client extends com.aliyun.gateway.spi.Client {
 
                 String dateNew = Codec.subString(date, 0, 10);
                 dateNew = Codec.replace(dateNew, "-", "", null);
-                String region = this.regionFor(request.productId, config.endpoint, config.regionId, this._endpointSuffix);
+                String region = this.regionFor(request.productId, config.endpoint, config.regionId, this.requestEndpointSuffix(attributeMap.key));
                 byte[] signingkey = this.signingKey(signatureAlgorithm, accessKeySecret, request.productId, region, dateNew, signatureNames);
                 request.headers.put("Authorization", this.authorization(request.pathname, request.method, request.query, request.headers, signatureAlgorithm, hashedRequestPayload, accessKeyId, signingkey, request.productId, region, dateNew, signatureNames));
             }
@@ -224,6 +224,17 @@ public class Client extends com.aliyun.gateway.spi.Client {
             return envSuffix;
         }
         return "aliyuncs.com";
+    }
+
+    String requestEndpointSuffix(java.util.Map<String, String> attributes) throws Exception {
+        if (!Support.isUnset(attributes)) {
+            String suffix = this.checkedEndpointSuffix(attributes.get("endpointSuffix"));
+            if (!Support.empty(suffix)) {
+                return suffix;
+            }
+        }
+        String fallback = this.checkedEndpointSuffix(this._endpointSuffix);
+        return Support.empty(fallback) ? "aliyuncs.com" : fallback;
     }
 
     String checkedEndpointSuffix(String suffix) throws Exception {

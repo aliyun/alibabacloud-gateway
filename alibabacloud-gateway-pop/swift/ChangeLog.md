@@ -1,3 +1,8 @@
+### 2026-12-03 Version 0.0.5
+
+* Resolve the POP V4 signing region from the request `endpointSuffix` (falling back to the instance suffix, then `aliyuncs.com`) instead of always defaulting to `aliyuncs.com`, so a custom endpoint domain no longer signs with region `center`.
+* Read the suffix from the request only and do not write it back to the shared gateway configuration.
+
 ### 2026-11-24 Version 0.0.4
 
 * Allow any domain as `endpointSuffix`. Do not reject values other than `aliyuncs.com` or `aliyuncs.alibaba`.

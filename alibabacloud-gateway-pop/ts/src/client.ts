@@ -120,7 +120,7 @@ export default class Client extends SPI {
 
         let dateNew = codec.subString(date, 0, 10);
         dateNew = codec.replace(dateNew, "-", "", null);
-        let region = this.getRegionWithSuffix(request.productId, config.endpoint, config.regionId, this._endpointSuffix);
+        let region = this.getRegionWithSuffix(request.productId, config.endpoint, config.regionId, this.requestEndpointSuffix(attributeMap.key));
         let signingkey = this.signingKey(signatureAlgorithm, accessKeySecret, request.productId, region, dateNew, names);
         request.headers["Authorization"] = this.authorization(request.pathname, request.method, request.query, request.headers, signatureAlgorithm, hashedRequestPayload, accessKeyId, signingkey, request.productId, region, dateNew, names);
       }
@@ -231,6 +231,17 @@ export default class Client extends SPI {
       return envSuffix;
     }
     return "aliyuncs.com";
+  }
+
+  requestEndpointSuffix(attributes: {[key: string]: string}): string {
+    if (!runtime.isUnset(attributes)) {
+      let suffix = this.checkedEndpointSuffix(attributes["endpointSuffix"]);
+      if (!runtime.empty(suffix)) {
+        return suffix;
+      }
+    }
+    let fallback = this.checkedEndpointSuffix(this._endpointSuffix);
+    return runtime.empty(fallback) ? "aliyuncs.com" : fallback;
   }
 
   checkedEndpointSuffix(suffix: string): string {

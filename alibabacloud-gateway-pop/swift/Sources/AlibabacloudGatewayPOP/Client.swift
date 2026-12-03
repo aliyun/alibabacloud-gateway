@@ -114,7 +114,7 @@ open class Client : AlibabacloudGatewaySPI.Client {
                 }
                 var dateNew: String = Runtime.subString(date, 0, 10)
                 dateNew = Runtime.replace(dateNew, "-", "", nil)
-                var region: String = getRegionWithSuffix(request.productId ?? "", config.endpoint ?? "", config.regionId ?? "", self._endpointSuffix)
+                var region: String = getRegionWithSuffix(request.productId ?? "", config.endpoint ?? "", config.regionId ?? "", try requestEndpointSuffix(attributeMap.key ?? [:]))
                 var signingkey: [UInt8] = signingKey(signatureAlgorithm as! String, accessKeySecret as! String, request.productId ?? "", region as! String, dateNew as! String, names)
                 request.headers!["Authorization"] = try authorization(request.pathname ?? "", request.method ?? "", request.query ?? [:], request.headers ?? [:], signatureAlgorithm as! String, hashedRequestPayload as! String, accessKeyId as! String, signingkey as! [UInt8], request.productId ?? "", region as! String, dateNew as! String, names);
             }
@@ -227,6 +227,17 @@ open class Client : AlibabacloudGatewaySPI.Client {
             return envSuffix
         }
         return "aliyuncs.com"
+    }
+
+    func requestEndpointSuffix(_ attributes: [String: String]) throws -> String {
+        if (!Runtime.isUnset(attributes)) {
+            let suffix = try checkedEndpointSuffix(attributes["endpointSuffix"])
+            if (!Runtime.empty(suffix)) {
+                return suffix
+            }
+        }
+        let fallback = try checkedEndpointSuffix(self._endpointSuffix)
+        return Runtime.empty(fallback) ? "aliyuncs.com" : fallback
     }
 
     func withEndpointSuffix(_ endpoint: String, _ endpointSuffix: String? = nil) throws -> String {

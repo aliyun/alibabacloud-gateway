@@ -461,4 +461,33 @@ final class CoverageTest extends TestCase
         $client->modifyResponse($bytes, new AttributeMap());
         $this->assertNotEmpty($bytes->response->deserializedBody);
     }
+
+    public function testRequestSuffixScopeAndNoConfigurationBackfill()
+    {
+        $previous = getenv('ALIBABA_CLOUD_ENDPOINT_SUFFIX');
+        putenv('ALIBABA_CLOUD_ENDPOINT_SUFFIX');
+        try {
+            $client = new Client();
+            $plain = new AttributeMap();
+            $client->modifyConfiguration($this->context($this->request($this->credential($this->model('access_key'))), $this->configuration('ecs.cn-hangzhou.aliyuncs.com')), $plain);
+            $this->assertTrue($plain->key === null || !array_key_exists('endpointSuffix', $plain->key));
+
+            $scoped = $this->configuration('ecs.ap-jakarta-idpt-2.idptcloud02api.alibaba');
+            $scoped->regionId = '';
+            $ctx = $this->context($this->request($this->credential($this->model('access_key'))), $scoped);
+            $attributes = new AttributeMap();
+            $attributes->key = array('endpointSuffix' => 'idptcloud02api.alibaba');
+            $client->modifyRequest($ctx, $attributes);
+            $this->assertNotFalse(strpos($ctx->request->headers['Authorization'], '/ap-jakarta-idpt-2/ecs/aliyun_v4_request'));
+            $this->assertSame('idptcloud02api.alibaba', $attributes->key['endpointSuffix']);
+
+            $defaultConfig = $this->configuration('ecs.cn-hangzhou.aliyuncs.com');
+            $defaultConfig->regionId = '';
+            $default = $this->context($this->request($this->credential($this->model('access_key'))), $defaultConfig);
+            $client->modifyRequest($default, new AttributeMap());
+            $this->assertNotFalse(strpos($default->request->headers['Authorization'], '/cn-hangzhou/ecs/aliyun_v4_request'));
+        } finally {
+            putenv($previous === false ? 'ALIBABA_CLOUD_ENDPOINT_SUFFIX' : 'ALIBABA_CLOUD_ENDPOINT_SUFFIX=' . $previous);
+        }
+    }
 }

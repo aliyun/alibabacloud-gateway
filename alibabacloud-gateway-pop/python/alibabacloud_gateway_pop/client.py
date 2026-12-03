@@ -78,6 +78,14 @@ class Client(SPIClient):
             return env_suffix
         return 'aliyuncs.com'
 
+    def _request_endpoint_suffix(self, attributes):
+        if not support.is_unset(attributes):
+            suffix = self._checked_endpoint_suffix(attributes.get('endpointSuffix'))
+            if not support.empty(suffix):
+                return suffix
+        fallback = self._checked_endpoint_suffix(self._endpoint_suffix)
+        return fallback or 'aliyuncs.com'
+
     def _with_endpoint_suffix(self, endpoint, endpoint_suffix=None):
         suffix = self._endpoint_suffix if endpoint_suffix is None else endpoint_suffix
         suffix = self._checked_endpoint_suffix(suffix) or 'aliyuncs.com'
@@ -174,7 +182,7 @@ class Client(SPIClient):
                     request.headers['x-acs-security-token'] = security_token
                 date_new = codec.sub_string(date, 0, 10)
                 date_new = codec.replace(date_new, '-', '', None)
-                region = self._get_region_with_suffix(request.product_id, config.endpoint, config.region_id, self._endpoint_suffix)
+                region = self._get_region_with_suffix(request.product_id, config.endpoint, config.region_id, self._request_endpoint_suffix(attribute_map.key))
                 signingkey = self._signingkey(signature_algorithm, access_key_secret, request.product_id, region, date_new, sign_prefix, sha256, sm3)
                 request.headers['Authorization'] = self._authorization(request.pathname, request.method, request.query, request.headers, signature_algorithm, hashed_request_payload, access_key_id, signingkey, request.product_id, region, date_new, sign_prefix, sha256, sm3)
 
@@ -253,7 +261,7 @@ class Client(SPIClient):
                     request.headers['x-acs-security-token'] = security_token
                 date_new = codec.sub_string(date, 0, 10)
                 date_new = codec.replace(date_new, '-', '', None)
-                region = self._get_region_with_suffix(request.product_id, config.endpoint, config.region_id, self._endpoint_suffix)
+                region = self._get_region_with_suffix(request.product_id, config.endpoint, config.region_id, self._request_endpoint_suffix(attribute_map.key))
                 signingkey = self._signingkey(signature_algorithm, access_key_secret, request.product_id, region, date_new, sign_prefix, sha256, sm3)
                 request.headers['Authorization'] = self._authorization(request.pathname, request.method, request.query, request.headers, signature_algorithm, hashed_request_payload, access_key_id, signingkey, request.product_id, region, date_new, sign_prefix, sha256, sm3)
 

@@ -137,7 +137,7 @@ async function modifyRequest(context: SPI.InterceptorContext, attributeMap: SPI.
       }
       var dateNew = String.subString(date, 0, 10);
       dateNew = String.replace(dateNew, '-', '', null);
-      var region = getRegionWithSuffix(request.productId, config.endpoint, config.regionId, @endpointSuffix);
+      var region = getRegionWithSuffix(request.productId, config.endpoint, config.regionId, resolveEndpointSuffix(attributeMap.key));
       var signingkey = getSigningkeyWith(signatureAlgorithm, accessKeySecret, request.productId, region, dateNew, signPrefix, sha256, sm3);
       request.headers.Authorization = getAuthorizationWith(request.pathname, request.method, request.query, request.headers, signatureAlgorithm, hashedRequestPayload, accessKeyId, signingkey, request.productId, region, dateNew, signPrefix, sha256, sm3);
     }

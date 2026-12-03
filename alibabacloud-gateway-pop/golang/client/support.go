@@ -183,6 +183,24 @@ func endpointSuffixForRequest(attributes map[string]*string) (string, error) {
 	return "aliyuncs.com", nil
 }
 
+// endpointSuffixFromAttributes reads the endpoint suffix threaded through the request-scoped
+// attribute map (populated upstream by darabonba-openapi) and never rereads the environment,
+// falling back to the instance default when the request did not carry one.
+func endpointSuffixFromAttributes(attributes map[string]*string, fallback string) string {
+	if attributes != nil {
+		if raw := strings.TrimSpace(dara.StringValue(attributes["endpointSuffix"])); raw != "" {
+			if normalized, err := normalizeEndpointSuffix(raw); err == nil && normalized != "" {
+				return normalized
+			}
+		}
+	}
+	fallback = strings.TrimSpace(fallback)
+	if fallback == "" {
+		return "aliyuncs.com"
+	}
+	return fallback
+}
+
 func hostWithoutDomain(host, suffix string) string {
 	domains := []string{suffix, "aliyuncs.com", "aliyuncs.alibaba"}
 	seen := map[string]struct{}{}

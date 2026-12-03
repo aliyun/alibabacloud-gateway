@@ -767,3 +767,11 @@ func TestSigningUsesSelectedEndpointAfterEnvironmentChange(t *testing.T) {
 		}
 	}
 }
+
+func TestEndpointSuffixFromAttributes(t *testing.T) {
+	utils.AssertEqual(t, "idptcloud02api.alibaba", endpointSuffixFromAttributes(map[string]*string{"endpointSuffix": tea.String("IDPTCLOUD02API.ALIBABA")}, "aliyuncs.com"))
+	utils.AssertEqual(t, "aliyuncs.alibaba", endpointSuffixFromAttributes(map[string]*string{}, "aliyuncs.alibaba"))
+	utils.AssertEqual(t, "aliyuncs.com", endpointSuffixFromAttributes(nil, ""))
+	utils.AssertEqual(t, "aliyuncs.com", endpointSuffixFromAttributes(map[string]*string{"endpointSuffix": tea.String("   ")}, ""))
+	utils.AssertEqual(t, "matched", endpointSuffixFromAttributes(map[string]*string{"endpointSuffix": tea.String("")}, "matched"))
+}
