@@ -20,7 +20,7 @@ defaults:
 jobs:
   build:
 
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
 
     steps:
     - uses: actions/checkout@v4
@@ -35,6 +35,8 @@ jobs:
     - name: Build
       run: cd core/ && dotnet build --configuration Release --no-restore
     - name: Test
+      env:
+        DOTNET_ROLL_FORWARD: Major
       run: dotnet test tests/ /p:AltCover=true
     - name: Verify coverage report
       run: test -f tests/coverage.xml
