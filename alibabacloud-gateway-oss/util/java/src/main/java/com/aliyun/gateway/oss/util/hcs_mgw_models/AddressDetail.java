@@ -156,6 +156,12 @@ public class AddressDetail extends TeaModel {
     public String prefix;
 
     /**
+     * <p>The MSMQ configuration. The source data address for creating a synchronization node must have this configuration.</p>
+     */
+    @NameInMap("QueueConfig")
+    public QueueConfig queueConfig;
+
+    /**
      * <p>The region ID of the bucket. If the bucket is an OSS bucket, you must specify the ID of the region in which the bucket resides. You do not need to specify the domain name of the bucket.</p>
      * 
      * <strong>example:</strong>
@@ -312,6 +318,14 @@ public class AddressDetail extends TeaModel {
     }
     public String getPrefix() {
         return this.prefix;
+    }
+
+    public AddressDetail setQueueConfig(QueueConfig queueConfig) {
+        this.queueConfig = queueConfig;
+        return this;
+    }
+    public QueueConfig getQueueConfig() {
+        return this.queueConfig;
     }
 
     public AddressDetail setRegionId(String regionId) {

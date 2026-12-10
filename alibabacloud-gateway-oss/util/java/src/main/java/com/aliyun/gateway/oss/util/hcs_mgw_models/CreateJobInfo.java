@@ -46,6 +46,12 @@ public class CreateJobInfo extends TeaModel {
     public String destAddress;
 
     /**
+     * <p>Specifies whether the task is an incremental synchronization task. Default value: false. Set this parameter to true for synchronization tasks. If this is an incremental task, the source data address must have QueueConfig configured.</p>
+     */
+    @NameInMap("EnableIncrement")
+    public Boolean enableIncrement;
+
+    /**
      * <p>Specifies whether to enable multi-version migration. Multi-version migration is not supported.</p>
      * 
      * <strong>example:</strong>
@@ -204,6 +210,14 @@ public class CreateJobInfo extends TeaModel {
     }
     public String getDestAddress() {
         return this.destAddress;
+    }
+
+    public CreateJobInfo setEnableIncrement(Boolean enableIncrement) {
+        this.enableIncrement = enableIncrement;
+        return this;
+    }
+    public Boolean getEnableIncrement() {
+        return this.enableIncrement;
     }
 
     public CreateJobInfo setEnableMultiVersioning(Boolean enableMultiVersioning) {
