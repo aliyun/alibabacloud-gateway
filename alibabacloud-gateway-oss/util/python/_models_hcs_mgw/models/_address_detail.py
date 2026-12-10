@@ -27,6 +27,7 @@ class AddressDetail(DaraModel):
         inv_region_id: str = None,
         inv_role: str = None,
         prefix: str = None,
+        queue_config: main_models.QueueConfig = None,
         region_id: str = None,
         role: str = None,
     ):
@@ -73,6 +74,8 @@ class AddressDetail(DaraModel):
         self.inv_role = inv_role
         # The bucket prefix.
         self.prefix = prefix
+        # The MSMQ configuration. The source data address for creating a synchronization node must have this configuration.
+        self.queue_config = queue_config
         # The region ID of the bucket. If the bucket is an OSS bucket, you must specify the ID of the region in which the bucket resides. You do not need to specify the domain name of the bucket.
         self.region_id = region_id
         # The role that is used to migrate data. If the bucket is an Object Storage Service (OSS) bucket, you must specify a role. You do not need to specify an AccessKey pair that is used to access the bucket.
@@ -81,6 +84,8 @@ class AddressDetail(DaraModel):
     def validate(self):
         if self.hdfs_auth_config:
             self.hdfs_auth_config.validate()
+        if self.queue_config:
+            self.queue_config.validate()
 
     def to_map(self):
         result = dict()
@@ -137,6 +142,9 @@ class AddressDetail(DaraModel):
 
         if self.prefix is not None:
             result['Prefix'] = self.prefix
+
+        if self.queue_config is not None:
+            result['QueueConfig'] = self.queue_config.to_map()
 
         if self.region_id is not None:
             result['RegionId'] = self.region_id
@@ -199,6 +207,10 @@ class AddressDetail(DaraModel):
 
         if m.get('Prefix') is not None:
             self.prefix = m.get('Prefix')
+
+        if m.get('QueueConfig') is not None:
+            temp_model = main_models.QueueConfig()
+            self.queue_config = temp_model.from_map(m.get('QueueConfig'))
 
         if m.get('RegionId') is not None:
             self.region_id = m.get('RegionId')

@@ -43,6 +43,8 @@ type iAddressDetail interface {
 	GetInvRole() *string
 	SetPrefix(v string) *AddressDetail
 	GetPrefix() *string
+	SetQueueConfig(v *QueueConfig) *AddressDetail
+	GetQueueConfig() *QueueConfig
 	SetRegionId(v string) *AddressDetail
 	GetRegionId() *string
 	SetRole(v string) *AddressDetail
@@ -157,6 +159,8 @@ type AddressDetail struct {
 	//
 	// test_prefix
 	Prefix *string `json:"Prefix,omitempty" xml:"Prefix,omitempty"`
+	// The MSMQ configuration. The source data address for creating a synchronization node must have this configuration.
+	QueueConfig *QueueConfig `json:"QueueConfig,omitempty" xml:"QueueConfig,omitempty"`
 	// The region ID of the bucket. If the bucket is an OSS bucket, you must specify the ID of the region in which the bucket resides. You do not need to specify the domain name of the bucket.
 	//
 	// example:
@@ -245,6 +249,10 @@ func (s *AddressDetail) GetInvRole() *string {
 
 func (s *AddressDetail) GetPrefix() *string {
 	return s.Prefix
+}
+
+func (s *AddressDetail) GetQueueConfig() *QueueConfig {
+	return s.QueueConfig
 }
 
 func (s *AddressDetail) GetRegionId() *string {
@@ -340,6 +348,11 @@ func (s *AddressDetail) SetPrefix(v string) *AddressDetail {
 	return s
 }
 
+func (s *AddressDetail) SetQueueConfig(v *QueueConfig) *AddressDetail {
+	s.QueueConfig = v
+	return s
+}
+
 func (s *AddressDetail) SetRegionId(v string) *AddressDetail {
 	s.RegionId = &v
 	return s
@@ -353,6 +366,11 @@ func (s *AddressDetail) SetRole(v string) *AddressDetail {
 func (s *AddressDetail) Validate() error {
 	if s.HdfsAuthConfig != nil {
 		if err := s.HdfsAuthConfig.Validate(); err != nil {
+			return err
+		}
+	}
+	if s.QueueConfig != nil {
+		if err := s.QueueConfig.Validate(); err != nil {
 			return err
 		}
 	}

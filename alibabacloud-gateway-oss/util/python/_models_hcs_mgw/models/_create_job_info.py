@@ -13,6 +13,7 @@ class CreateJobInfo(DaraModel):
         convert_symlink_target: bool = None,
         create_report: bool = None,
         dest_address: str = None,
+        enable_increment: bool = None,
         enable_multi_versioning: bool = None,
         filter_rule: main_models.FilterRule = None,
         import_qos: main_models.ImportQos = None,
@@ -38,6 +39,8 @@ class CreateJobInfo(DaraModel):
         # 
         # This parameter is required.
         self.dest_address = dest_address
+        # Specifies whether the task is an incremental synchronization task. Default value: false. Set this parameter to true for synchronization tasks. If this is an incremental task, the source data address must have QueueConfig configured.
+        self.enable_increment = enable_increment
         # Specifies whether to enable multi-version migration. Multi-version migration is not supported.
         self.enable_multi_versioning = enable_multi_versioning
         # The filtering rule.
@@ -109,6 +112,9 @@ class CreateJobInfo(DaraModel):
         if self.dest_address is not None:
             result['DestAddress'] = self.dest_address
 
+        if self.enable_increment is not None:
+            result['EnableIncrement'] = self.enable_increment
+
         if self.enable_multi_versioning is not None:
             result['EnableMultiVersioning'] = self.enable_multi_versioning
 
@@ -167,6 +173,9 @@ class CreateJobInfo(DaraModel):
 
         if m.get('DestAddress') is not None:
             self.dest_address = m.get('DestAddress')
+
+        if m.get('EnableIncrement') is not None:
+            self.enable_increment = m.get('EnableIncrement')
 
         if m.get('EnableMultiVersioning') is not None:
             self.enable_multi_versioning = m.get('EnableMultiVersioning')

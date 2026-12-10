@@ -19,6 +19,8 @@ type iCreateJobInfo interface {
 	GetCreateReport() *bool
 	SetDestAddress(v string) *CreateJobInfo
 	GetDestAddress() *string
+	SetEnableIncrement(v bool) *CreateJobInfo
+	GetEnableIncrement() *bool
 	SetEnableMultiVersioning(v bool) *CreateJobInfo
 	GetEnableMultiVersioning() *bool
 	SetFilterRule(v *FilterRule) *CreateJobInfo
@@ -74,6 +76,8 @@ type CreateJobInfo struct {
 	//
 	// test_dest_address
 	DestAddress *string `json:"DestAddress,omitempty" xml:"DestAddress,omitempty"`
+	// Specifies whether the task is an incremental synchronization task. Default value: false. Set this parameter to true for synchronization tasks. If this is an incremental task, the source data address must have QueueConfig configured.
+	EnableIncrement *bool `json:"EnableIncrement,omitempty" xml:"EnableIncrement,omitempty"`
 	// Specifies whether to enable multi-version migration. Multi-version migration is not supported.
 	//
 	// example:
@@ -188,6 +192,10 @@ func (s *CreateJobInfo) GetDestAddress() *string {
 	return s.DestAddress
 }
 
+func (s *CreateJobInfo) GetEnableIncrement() *bool {
+	return s.EnableIncrement
+}
+
 func (s *CreateJobInfo) GetEnableMultiVersioning() *bool {
 	return s.EnableMultiVersioning
 }
@@ -262,6 +270,11 @@ func (s *CreateJobInfo) SetCreateReport(v bool) *CreateJobInfo {
 
 func (s *CreateJobInfo) SetDestAddress(v string) *CreateJobInfo {
 	s.DestAddress = &v
+	return s
+}
+
+func (s *CreateJobInfo) SetEnableIncrement(v bool) *CreateJobInfo {
+	s.EnableIncrement = &v
 	return s
 }
 
